@@ -1,9 +1,10 @@
 # ResepKu
 
-Implementasi Modul Praktikum 7 Aplikasi Mobile: asset logo, font Poppins,
-foto resep dari jaringan dengan loading dan placeholder saat gagal, serta
-tampilan daftar dan grid. Filter cuisine berlaku pada kedua tampilan dan
-favorit tetap dikelola oleh Provider.
+Implementasi Modul Praktikum 9 Aplikasi Mobile: pengaturan mode gelap dan
+tampilan grid disimpan dengan SharedPreferencesAsync, sedangkan favorit dan
+catatan pribadi disimpan di SQLite dengan migrasi database versi 1 ke 2.
+Fitur Modul 7 dan 8 seperti pencarian, filter cuisine, foto resep, dan detail
+tetap tersedia.
 
 ## Menjalankan aplikasi
 
@@ -13,8 +14,11 @@ tersedia sebagai asset lokal.
 
 ## Fitur praktikum
 
-- Home dengan logo, filter cuisine, dan pergantian List/Grid.
-- Detail resep dengan foto, jumlah porsi, kalori, dan bahan.
-- Favorit dengan thumbnail, pemisah antarbaris, hapus dengan swipe, dan
-  konfirmasi hapus semua.
-- Mode gelap dan footer identitas dari Modul 6 tetap dipertahankan.
+- Home dengan logo, pencarian, filter cuisine, serta pilihan tampilan list/grid
+  yang tetap tersimpan setelah aplikasi dibuka ulang.
+- Mode gelap dan urutan favorit (terbaru atau nama A–Z) disimpan di perangkat.
+- Favorit tersimpan di SQLite; catatan pribadi tetap tersimpan setelah aplikasi
+  dibuka ulang dan data versi 1 dimigrasikan tanpa dihapus.
+- Hapus satu favorit atau semua favorit dengan konfirmasi.
+- Detail resep dengan foto, jumlah porsi, kalori, bahan, dan langkah memasak.
+- Footer identitas dari Modul 6 tetap dipertahankan.

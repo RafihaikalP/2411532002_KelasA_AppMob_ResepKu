@@ -47,4 +47,22 @@ class Recipe {
       ),
     );
   }
+
+  /// Kebalikan fromJson: objek menjadi Map yang dapat di-jsonEncode.
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'cuisine': cuisine,
+      'difficulty': difficulty,
+      'prepTimeMinutes': prepTimeMinutes,
+      'cookTimeMinutes': cookTimeMinutes,
+      'servings': servings,
+      'caloriesPerServing': caloriesPerServing,
+      'rating': rating,
+      'image': image,
+      'ingredients': ingredients,
+      'instructions': instructions,
+    };
+  }
 }

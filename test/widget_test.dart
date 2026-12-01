@@ -7,10 +7,16 @@ import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:resepku/main.dart';
 import 'package:resepku/providers/favorite_provider.dart';
-import 'package:resepku/providers/theme_provider.dart';
+import 'package:resepku/providers/settings_provider.dart';
 import 'package:resepku/services/recipe_service.dart';
+import 'package:resepku/widgets/recipe_grid_card.dart';
+import 'package:resepku/widgets/recipe_tile.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
-Widget buildTestApp() {
+import 'fakes.dart';
+
+Widget buildTestApp({MemoryFavoriteStore? store, SettingsProvider? settings}) {
   final client = MockClient((request) async {
     if (request.url.path.endsWith('/recipes')) {
       return http.Response(
@@ -55,15 +61,25 @@ Widget buildTestApp() {
 
   return MultiProvider(
     providers: [
-      ChangeNotifierProvider(create: (_) => FavoriteProvider()),
-      ChangeNotifierProvider(create: (_) => ThemeProvider()),
-      Provider<RecipeService>.value(value: RecipeService(client: client)),
+      ChangeNotifierProvider(
+        create: (_) => FavoriteProvider(store ?? MemoryFavoriteStore())..load(),
+      ),
+      ChangeNotifierProvider(create: (_) => settings ?? SettingsProvider()),
+      Provider<RecipeService>(
+        create: (_) => RecipeService(client: client),
+        dispose: (_, service) => service.close(),
+      ),
     ],
     child: const ResepKuApp(),
   );
 }
 
 void main() {
+  setUp(() {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+  });
+
   testWidgets('loads recipes and toggles grid view', (tester) async {
     await tester.pumpWidget(buildTestApp());
     await tester.pump();
@@ -88,7 +104,80 @@ void main() {
 
     expect(find.text('Bahan'), findsOneWidget);
     expect(find.text('Pizza dough'), findsOneWidget);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+
     expect(find.text('Langkah'), findsOneWidget);
     expect(find.text('Bake the pizza'), findsOneWidget);
+  });
+
+  testWidgets('restores grid choice from saved settings', (tester) async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.withData({
+          SettingsProvider.keyGrid: true,
+        });
+    final settings = SettingsProvider();
+    await settings.load();
+
+    await tester.pumpWidget(buildTestApp(settings: settings));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RecipeGridCard), findsWidgets);
+    expect(find.byType(RecipeTile), findsNothing);
+  });
+
+  testWidgets('shows saved favorites and notes after opening the page', (
+    tester,
+  ) async {
+    final store = MemoryFavoriteStore([sampleFavorite(note: 'Tambah keju')]);
+
+    await tester.pumpWidget(buildTestApp(store: store));
+    await tester.pumpAndSettle();
+    expect(find.text('1'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Favorit saya'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Classic Margherita Pizza'), findsOneWidget);
+    expect(find.text('Tambah keju'), findsOneWidget);
+  });
+
+  testWidgets('sorts favorites by name and clears all from settings', (
+    tester,
+  ) async {
+    final store = MemoryFavoriteStore([
+      sampleFavorite(id: 1, name: 'Zucchini', savedAt: DateTime(2026, 10, 2)),
+      sampleFavorite(id: 2, name: 'Apple', savedAt: DateTime(2026, 10, 1)),
+    ]);
+
+    await tester.pumpWidget(buildTestApp(store: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Favorit saya'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Urutkan favorit'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nama A–Z'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getTopLeft(find.text('Apple')).dy,
+      lessThan(tester.getTopLeft(find.text('Zucchini')).dy),
+    );
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Pengaturan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hapus semua favorit'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hapus 2 resep dari daftar favorit?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('0 resep tersimpan'), findsOneWidget);
+    expect(find.text('Semua favorit berhasil dihapus'), findsOneWidget);
   });
 }
