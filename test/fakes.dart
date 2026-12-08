@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:resepku/data/favorite_database.dart';
 import 'package:resepku/models/favorite.dart';
 import 'package:resepku/models/recipe.dart';
+import 'package:resepku/services/auth_service.dart';
 
 class MemoryFavoriteStore implements FavoriteStore {
   MemoryFavoriteStore([List<Favorite> initial = const []])
@@ -60,4 +63,43 @@ Favorite sampleFavorite({
     savedAt: savedAt ?? DateTime(2026, 10, 1),
     note: note,
   );
+}
+
+class FakeAuthService implements AuthService {
+  FakeAuthService({String? signedInAs, this.password = 'rahasia123'})
+    : _email = signedInAs;
+
+  final String password;
+  final _changes = StreamController<String?>.broadcast();
+  String? _email;
+
+  @override
+  Stream<String?> authStateChanges() async* {
+    yield _email;
+    yield* _changes.stream;
+  }
+
+  @override
+  String? get currentEmail => _email;
+
+  void _set(String? email) {
+    _email = email;
+    _changes.add(email);
+  }
+
+  @override
+  Future<void> signIn(String email, String password) async {
+    if (password != this.password) {
+      throw AuthException('Email atau password salah.');
+    }
+    _set(email);
+  }
+
+  @override
+  Future<void> register(String email, String password) async => _set(email);
+
+  @override
+  Future<void> signOut() async => _set(null);
+
+  Future<void> dispose() => _changes.close();
 }

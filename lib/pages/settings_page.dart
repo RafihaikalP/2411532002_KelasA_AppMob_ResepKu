@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:resepku/providers/favorite_provider.dart';
 import 'package:resepku/providers/settings_provider.dart';
+import 'package:resepku/services/auth_service.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -44,6 +45,7 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
     final favoriteCount = context.watch<FavoriteProvider>().count;
+    final email = context.read<AuthService>().currentEmail;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Pengaturan')),
@@ -77,6 +79,26 @@ class SettingsPage extends StatelessWidget {
             onTap: favoriteCount == 0
                 ? null
                 : () => _confirmClear(context, favoriteCount),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.account_circle_outlined),
+            title: Text(email ?? '-'),
+            subtitle: const Text('Akun yang sedang masuk'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.logout),
+            title: const Text('Keluar'),
+            onTap: () async {
+              final auth = context.read<AuthService>();
+              final messenger = ScaffoldMessenger.of(context);
+              Navigator.of(context).popUntil((route) => route.isFirst);
+              try {
+                await auth.signOut();
+              } on AuthException catch (error) {
+                messenger.showSnackBar(SnackBar(content: Text(error.message)));
+              }
+            },
           ),
         ],
       ),

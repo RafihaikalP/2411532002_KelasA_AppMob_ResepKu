@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:resepku/main.dart';
 import 'package:resepku/providers/favorite_provider.dart';
 import 'package:resepku/providers/settings_provider.dart';
+import 'package:resepku/services/auth_service.dart';
 import 'package:resepku/services/recipe_service.dart';
 import 'package:resepku/widgets/recipe_grid_card.dart';
 import 'package:resepku/widgets/recipe_tile.dart';
@@ -16,7 +17,11 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 
 import 'fakes.dart';
 
-Widget buildTestApp({MemoryFavoriteStore? store, SettingsProvider? settings}) {
+Widget buildTestApp({
+  MemoryFavoriteStore? store,
+  SettingsProvider? settings,
+  AuthService? auth,
+}) {
   final client = MockClient((request) async {
     if (request.url.path.endsWith('/recipes')) {
       return http.Response(
@@ -68,6 +73,13 @@ Widget buildTestApp({MemoryFavoriteStore? store, SettingsProvider? settings}) {
       Provider<RecipeService>(
         create: (_) => RecipeService(client: client),
         dispose: (_, service) => service.close(),
+      ),
+      Provider<AuthService>(
+        create: (_) =>
+            auth ?? FakeAuthService(signedInAs: 'mahasiswa@unand.ac.id'),
+        dispose: (_, service) {
+          if (service is FakeAuthService) service.dispose();
+        },
       ),
     ],
     child: const ResepKuApp(),
@@ -179,5 +191,83 @@ void main() {
 
     expect(find.text('0 resep tersimpan'), findsOneWidget);
     expect(find.text('Semua favorit berhasil dihapus'), findsOneWidget);
+  });
+
+  testWidgets('shows account and returns to login after sign out', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildTestApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Pengaturan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('mahasiswa@unand.ac.id'), findsOneWidget);
+    await tester.tap(find.text('Keluar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Masuk ke ResepKu'), findsOneWidget);
+  });
+
+  testWidgets('login with fake auth opens HomePage', (tester) async {
+    await tester.pumpWidget(buildTestApp(auth: FakeAuthService()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Masuk ke ResepKu'), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email'),
+      'mahasiswa@unand.ac.id',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'rahasia123',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Masuk ke ResepKu'), findsNothing);
+    expect(find.byType(RecipeTile), findsNWidgets(2));
+  });
+
+  testWidgets('wrong password displays an authentication error', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildTestApp(auth: FakeAuthService()));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email'),
+      'mahasiswa@unand.ac.id',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'salah',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Email atau password salah.'), findsOneWidget);
+    expect(find.byType(RecipeTile), findsNothing);
+  });
+
+  testWidgets('registration requires a six-character password', (tester) async {
+    await tester.pumpWidget(buildTestApp(auth: FakeAuthService()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Belum punya akun? Daftar'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email'),
+      'mahasiswa@unand.ac.id',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      '12345',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Daftar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Minimal 6 karakter'), findsOneWidget);
+    expect(find.text('Buat akun ResepKu'), findsOneWidget);
+    expect(find.byType(RecipeTile), findsNothing);
   });
 }

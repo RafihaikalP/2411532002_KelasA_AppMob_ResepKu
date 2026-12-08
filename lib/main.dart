@@ -1,14 +1,19 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:resepku/data/favorite_database.dart';
-import 'package:resepku/pages/home_page.dart';
+import 'package:resepku/firebase_options.dart';
+import 'package:resepku/pages/auth_gate.dart';
 import 'package:resepku/providers/favorite_provider.dart';
 import 'package:resepku/providers/settings_provider.dart';
+import 'package:resepku/services/auth_service.dart';
 import 'package:resepku/widgets/identity_footer.dart';
 import 'package:resepku/services/recipe_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
   final settings = SettingsProvider();
   final favorites = FavoriteProvider(FavoriteDatabase());
   await Future.wait([settings.load(), favorites.load()]);
@@ -18,6 +23,7 @@ Future<void> main() async {
       providers: [
         ChangeNotifierProvider.value(value: settings),
         ChangeNotifierProvider.value(value: favorites),
+        Provider<AuthService>(create: (_) => FirebaseAuthService()),
         Provider<RecipeService>(
           create: (_) => RecipeService(),
           dispose: (_, service) => service.close(),
@@ -50,7 +56,7 @@ class ResepKuApp extends StatelessWidget {
       themeMode: themeMode,
       builder: (context, child) =>
           IdentityFooter(child: child!), // jangan dihapus
-      home: const HomePage(),
+      home: const AuthGate(),
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:resepku/models/recipe.dart';
 import 'package:resepku/providers/favorite_provider.dart';
 import 'package:resepku/services/recipe_service.dart';
+import 'package:resepku/widgets/recipe_hero.dart';
 
 class DetailPage extends StatefulWidget {
   const DetailPage({super.key, required this.recipe});
@@ -150,16 +151,19 @@ class _DetailPageState extends State<DetailPage> {
               ),
             ],
             flexibleSpace: FlexibleSpaceBar(
-              background: CachedNetworkImage(
-                imageUrl: recipe.image,
-                fit: BoxFit.cover,
-                placeholder: (context, url) => Image.asset(
-                  'assets/images/placeholder.png',
+              background: RecipeHero(
+                recipeId: recipe.id,
+                child: CachedNetworkImage(
+                  imageUrl: recipe.image,
                   fit: BoxFit.cover,
-                ),
-                errorWidget: (context, url, error) => Image.asset(
-                  'assets/images/placeholder.png',
-                  fit: BoxFit.cover,
+                  placeholder: (context, url) => Image.asset(
+                    'assets/images/placeholder.png',
+                    fit: BoxFit.cover,
+                  ),
+                  errorWidget: (context, url, error) => Image.asset(
+                    'assets/images/placeholder.png',
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
             ),
