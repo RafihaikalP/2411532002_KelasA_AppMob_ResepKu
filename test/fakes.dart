@@ -101,5 +101,8 @@ class FakeAuthService implements AuthService {
   @override
   Future<void> signOut() async => _set(null);
 
+  @override
+  Future<void> sendPasswordReset(String email) async {}
+
   Future<void> dispose() => _changes.close();
 }

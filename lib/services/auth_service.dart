@@ -10,6 +10,8 @@ abstract interface class AuthService {
   Future<void> register(String email, String password);
 
   Future<void> signOut();
+
+  Future<void> sendPasswordReset(String email);
 }
 
 class AuthException implements Exception {
@@ -59,6 +61,15 @@ class FirebaseAuthService implements AuthService {
   Future<void> signOut() async {
     try {
       await _auth.signOut();
+    } on FirebaseAuthException catch (error) {
+      throw AuthException(messageFor(error.code));
+    }
+  }
+
+  @override
+  Future<void> sendPasswordReset(String email) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email);
     } on FirebaseAuthException catch (error) {
       throw AuthException(messageFor(error.code));
     }

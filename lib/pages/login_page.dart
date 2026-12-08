@@ -49,6 +49,29 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  Future<void> _resetPassword() async {
+    final email = _emailController.text.trim();
+    final emailError = _validateEmail(email);
+    if (emailError != null) {
+      setState(() => _error = emailError);
+      return;
+    }
+
+    final auth = context.read<AuthService>();
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _error = null);
+    try {
+      await auth.sendPasswordReset(email);
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Jika email terdaftar, tautan reset sudah dikirim.'),
+        ),
+      );
+    } on AuthException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    }
+  }
+
   String? _validateEmail(String? value) {
     final email = value?.trim() ?? '';
     if (email.isEmpty) return 'Email wajib diisi';
@@ -118,6 +141,14 @@ class _LoginPageState extends State<LoginPage> {
                       validator: _validatePassword,
                       onFieldSubmitted: (_) => _submit(),
                     ),
+                    if (!_isRegister)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: _loading ? null : _resetPassword,
+                          child: const Text('Lupa password?'),
+                        ),
+                      ),
                     if (_error != null) ...[
                       const SizedBox(height: 12),
                       Text(

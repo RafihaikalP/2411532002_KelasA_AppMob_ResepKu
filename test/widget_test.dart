@@ -11,6 +11,7 @@ import 'package:resepku/providers/settings_provider.dart';
 import 'package:resepku/services/auth_service.dart';
 import 'package:resepku/services/recipe_service.dart';
 import 'package:resepku/widgets/recipe_grid_card.dart';
+import 'package:resepku/widgets/recipe_hero.dart';
 import 'package:resepku/widgets/recipe_tile.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -269,5 +270,85 @@ void main() {
     expect(find.text('Minimal 6 karakter'), findsOneWidget);
     expect(find.text('Buat akun ResepKu'), findsOneWidget);
     expect(find.byType(RecipeTile), findsNothing);
+  });
+  testWidgets('forgot password validates email and shows a snackbar', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildTestApp(auth: FakeAuthService()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lupa password?'), findsOneWidget);
+
+    await tester.tap(find.text('Lupa password?'));
+    await tester.pumpAndSettle();
+    expect(find.text('Email wajib diisi'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email'),
+      'mahasiswa@unand.ac.id',
+    );
+    await tester.tap(find.text('Lupa password?'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Jika email terdaftar, tautan reset sudah dikirim.'),
+      findsOneWidget,
+    );
+    expect(find.text('Email wajib diisi'), findsNothing);
+  });
+
+  testWidgets('forgot password is hidden in register mode', (tester) async {
+    await tester.pumpWidget(buildTestApp(auth: FakeAuthService()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Belum punya akun? Daftar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lupa password?'), findsNothing);
+  });
+
+  testWidgets('double tap on photo adds favorite and never removes it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildTestApp());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.tap(find.text('Classic Margherita Pizza'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    final photo = find.descendant(
+      of: find.byType(FlexibleSpaceBar),
+      matching: find.byType(RecipeHero),
+    );
+    final favorites = Provider.of<FavoriteProvider>(
+      tester.element(photo),
+      listen: false,
+    );
+    expect(favorites.count, 0);
+
+    Future<void> doubleTap() async {
+      await tester.tap(photo);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(photo);
+      await tester.pump();
+    }
+
+    await doubleTap();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      find.descendant(
+        of: find.byType(ScaleTransition),
+        matching: find.byIcon(Icons.favorite),
+      ),
+      findsWidgets,
+    );
+    await tester.pumpAndSettle();
+    expect(favorites.count, 1);
+
+    await doubleTap();
+    await tester.pumpAndSettle();
+    expect(favorites.count, 1);
+    expect(favorites.isFavorite(favorites.items.first.recipe), isTrue);
   });
 }

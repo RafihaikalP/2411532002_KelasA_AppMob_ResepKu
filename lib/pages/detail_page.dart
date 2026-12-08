@@ -15,13 +15,40 @@ class DetailPage extends StatefulWidget {
   State<DetailPage> createState() => _DetailPageState();
 }
 
-class _DetailPageState extends State<DetailPage> {
+class _DetailPageState extends State<DetailPage>
+    with SingleTickerProviderStateMixin {
   late int _servings; // state lokal: hanya halaman ini yang butuh
+  late final AnimationController _heartController;
+  late final Animation<double> _heartScale;
 
   @override
   void initState() {
     super.initState();
     _servings = widget.recipe.servings; // nilai awal dari data resep
+    _heartController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+    );
+    _heartScale = Tween<double>(begin: 0, end: 1.2).animate(
+      CurvedAnimation(parent: _heartController, curve: Curves.elasticOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _heartController.dispose();
+    super.dispose();
+  }
+
+  // Ketuk dua kali hanya menambah favorit, tidak pernah menghapus
+  void _onDoubleTapPhoto() {
+    final favorites = context.read<FavoriteProvider>();
+    if (!favorites.isFavorite(widget.recipe)) {
+      favorites.toggle(widget.recipe);
+    }
+    _heartController.forward(from: 0).then((_) {
+      if (mounted) _heartController.reset();
+    });
   }
 
   void _addServing() {
@@ -151,19 +178,37 @@ class _DetailPageState extends State<DetailPage> {
               ),
             ],
             flexibleSpace: FlexibleSpaceBar(
-              background: RecipeHero(
-                recipeId: recipe.id,
-                child: CachedNetworkImage(
-                  imageUrl: recipe.image,
-                  fit: BoxFit.cover,
-                  placeholder: (context, url) => Image.asset(
-                    'assets/images/placeholder.png',
-                    fit: BoxFit.cover,
-                  ),
-                  errorWidget: (context, url, error) => Image.asset(
-                    'assets/images/placeholder.png',
-                    fit: BoxFit.cover,
-                  ),
+              background: GestureDetector(
+                onDoubleTap: _onDoubleTapPhoto,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    RecipeHero(
+                      recipeId: recipe.id,
+                      child: CachedNetworkImage(
+                        imageUrl: recipe.image,
+                        fit: BoxFit.cover,
+                        placeholder: (context, url) => Image.asset(
+                          'assets/images/placeholder.png',
+                          fit: BoxFit.cover,
+                        ),
+                        errorWidget: (context, url, error) => Image.asset(
+                          'assets/images/placeholder.png',
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                    Center(
+                      child: ScaleTransition(
+                        scale: _heartScale,
+                        child: const Icon(
+                          Icons.favorite,
+                          size: 96,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
